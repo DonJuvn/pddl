@@ -1,0 +1,50 @@
+(define (domain selen-nav)
+  (:requirements :strips :typing)
+  (:types rover lander site datum sample)
+  (:predicates
+    (belongs-to ?r - rover ?l - lander)
+    (at-lander ?l - lander ?s - site)
+    (at-rover  ?r - rover  ?s - site)
+    (link ?a - site ?b - site)
+    (docked ?r - rover)
+    (buffer-free ?r - rover)
+    (payload-img ?r - rover)
+    (payload-scan ?r - rover)
+    (image-logged ?s - site)
+    (scan-logged  ?s - site)
+    (ore-at ?s - site)
+    (hauling-ore ?r - rover)
+    (bay-empty ?l - lander)
+    (bay-loaded ?l - lander))
+  (:action undock
+    :parameters (?r - rover ?l - lander ?s - site)
+    :precondition (and (belongs-to ?r ?l) (at-lander ?l ?s) (docked ?r))
+    :effect (and (not (docked ?r)) (at-rover ?r ?s)))
+  (:action traverse
+    :parameters (?r - rover ?from - site ?to - site)
+    :precondition (and (at-rover ?r ?from) (link ?from ?to) (not (docked ?r)))
+    :effect (and (not (at-rover ?r ?from)) (at-rover ?r ?to)))
+  (:action capture-img
+    :parameters (?r - rover ?s - site)
+    :precondition (and (at-rover ?r ?s) (buffer-free ?r) (not (payload-scan ?r)) (not (docked ?r)))
+    :effect (and (not (buffer-free ?r)) (payload-img ?r)))
+  (:action perform-scan
+    :parameters (?r - rover ?s - site)
+    :precondition (and (at-rover ?r ?s) (buffer-free ?r) (not (payload-img ?r)) (not (docked ?r)))
+    :effect (and (not (buffer-free ?r)) (payload-scan ?r)))
+  (:action tx-img
+    :parameters (?r - rover ?l - lander ?s - site)
+    :precondition (and (belongs-to ?r ?l) (at-rover ?r ?s) (payload-img ?r))
+    :effect (and (image-logged ?s) (not (payload-img ?r)) (buffer-free ?r)))
+  (:action tx-scan
+    :parameters (?r - rover ?l - lander ?s - site)
+    :precondition (and (belongs-to ?r ?l) (at-rover ?r ?s) (payload-scan ?r))
+    :effect (and (scan-logged ?s) (not (payload-scan ?r)) (buffer-free ?r)))
+  (:action pick-ore
+    :parameters (?r - rover ?s - site)
+    :precondition (and (at-rover ?r ?s) (ore-at ?s) (not (hauling-ore ?r)) (not (docked ?r)))
+    :effect (and (hauling-ore ?r) (not (ore-at ?s))))
+  (:action drop-ore
+    :parameters (?r - rover ?l - lander ?s - site)
+    :precondition (and (belongs-to ?r ?l) (at-rover ?r ?s) (at-lander ?l ?s) (hauling-ore ?r) (bay-empty ?l))
+    :effect (and (not (hauling-ore ?r)) (not (bay-empty ?l)) (bay-loaded ?l))))
